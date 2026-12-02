@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>TIL: setting env vars from KeePassXC | Heitor&#x27;s log</title>
+    
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <meta name="robots" content="noodp"/>
+
+    <link rel="stylesheet" href="https://heitorpb.github.io/style.css">
+    <link rel="stylesheet" href="https://heitorpb.github.io/color/green.css">
+
+        <link rel="stylesheet" href="https://heitorpb.github.io/color/background_dark.css">
+    
+    <link rel="stylesheet" href="https://heitorpb.github.io/font-hack-subset.css">
+
+    <meta name="description" content="Load environment variables directly from KeePassXC using its CLI in a Bash script, instead of storing secrets in a `.env` file.">
+
+    <meta property="og:description" content="Load environment variables directly from KeePassXC using its CLI in a Bash script, instead of storing secrets in a `.env` file.">
+    <meta property="og:title" content="TIL: setting env vars from KeePassXC | Heitor's log">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://heitorpb.github.io/bla/keepassxc-env-vars/">
+
+    <meta property="og:image" content="https://heitorpb.github.io/bla/keepassxc-env-vars/cannon.jpg">
+    <meta name="twitter:image" content="https://heitorpb.github.io/bla/keepassxc-env-vars/cannon.jpg">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:description" content="Load environment variables directly from KeePassXC using its CLI in a Bash script, instead of storing secrets in a `.env` file.">
+    <meta name="twitter:title" content="TIL: setting env vars from KeePassXC | Heitor's log">
+    <meta property="twitter:domain" content="heitorpb.github.io">
+    <meta property="twitter:url" content="https://heitorpb.github.io/bla/keepassxc-env-vars/">
+
+                <link rel="alternate" type="application/atom+xml" title="Heitor&#x27;s log Atom Feed" href="https://heitorpb.github.io/atom.xml" />
+<!-- KaTeX css and JS -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css" integrity="sha384-vKruj+a13U8yHIkAyGgK1J3ArTLzrFGBbBc0tDp4ad/EyewESeXE/Iv67Aj8gKZ0" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js" integrity="sha384-PwRUT/YqbnEjkZO0zZxNqcxACrXe+j766U2amXcgMg5457rve2Y7I6ZJSm2A0mS4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/auto-render.min.js" integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"></script>
+
+<script defer>
+    document.addEventListener("DOMContentLoaded", function() {
+        renderMathInElement(document.body, {
+          // customised options
+          // • auto-render specific keys, e.g.:
+          delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '\\(', right: '\\)', display: false},
+          ],
+          // • rendering keys, e.g.:
+          //throwOnError : false
+        });
+    });
+</script>
+
+</head>
+
+<body class="">
+<div class="container">
+    
+    <header class="header">
+        <div class="header__inner">
+            <div class="header__logo">
+                    
+                <a href="https://heitorpb.github.io" style="text-decoration: none;">
+                    <div class="logo">
+                      
+                            Heitor&#x27;s Log
+                        
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        
+        <nav class="menu">
+            <ul class="menu__inner">
+                <li><a href="https://heitorpb.github.io">Home</a></li>
+            
+                <li><a href="https://heitorpb.github.io/me/">About me</a></li>
+            
+                <li><a href="https://flickr.com/photos/heitorpb/">Photos</a></li>
+            
+                <li class="active"><a href="https://heitorpb.github.io/bla/">Articles</a></li>
+            </ul>
+        </nav>
+    
+    
+        
+    </header>
+    
+
+    <div class="content">
+        
+    <div class="post">
+        
+    <h1 class="post-title"><a href="https://heitorpb.github.io/bla/keepassxc-env-vars/">TIL: setting env vars from KeePassXC</a></h1>
+    <div class="post-meta-inline">
+        
+    <span class="post-date">
+            Dec 02, 2026
+        </span>
+
+    </div>
+
+    
+        <span class="post-tags-inline" style="font-size: .8rem">
+                :: tags:&nbsp;
+                <a class="post-tag" href="https://heitorpb.github.io/tags/bash/">#Bash</a>&nbsp;
+                <a class="post-tag" href="https://heitorpb.github.io/tags/keepassxc/">#KeePassXC</a>&nbsp;
+                <a class="post-tag" href="https://heitorpb.github.io/tags/til/">#TIL</a>&nbsp;
+                <a class="post-tag" href="https://heitorpb.github.io/tags/terminal/">#terminal</a></span>
+    
+    
+    <br><div class="post-meta-inline"><small>
+        Reading time: 2 minutes
+    </small></div>
+    
+
+        
+        <div class="post-content">
+            <p>I don’t like having secrets stored in plain text in files lurking around my
+computer. I prefer to have them safely stored in a password manager and query
+it only when needed, even when I’m in the terminal and need some environment
+variable.</p>
+<center>
+<p><a data-flickr-embed="true" data-header="false" data-footer="false" href="https://www.flickr.com/photos/heitorpb/48784582586/" title="Details of an old cannon"><img src="https://live.staticflickr.com/65535/48784582586_25727eabfe_z.jpg" width="640" height="480" alt="Details of an old cannon"/></a><script async src="//embedr.flickr.com/assets/client-code.js" charset="utf-8"></script></p>
+</center>
+<p>I used to copy secrets from <a rel="external" href="https://keepassxc.org/">KeePassXC</a> (my favourite
+password manager) and paste into the terminal to <code>export</code> an environment
+variable. That always terrified me, as my secrets ended up in my Bash history
+file. I was periodically rotating secrets as a precaution.</p>
+<p>One way to get a secret from KeePassXC is using its CLI:</p>
+<pre class="giallo" style="color: #E6EDF3; background-color: #0D1117;"><code data-lang="shellsession"><span class="giallo-l"><span>$</span><span style="color: #FF7B72;"> export</span><span> GH_TOKEN</span><span style="color: #FF7B72;">=</span><span>$(</span><span style="color: #FFA657;">keepassxc-cli</span><span style="color: #A5D6FF;"> show</span><span style="color: #79C0FF;"> -sa</span><span style="color: #A5D6FF;"> Password ~/secrets/personal.kdbx &#39;Tokens/GitHub&#39;</span><span>)</span></span></code></pre>
+<p>This will prompt for the password to unlock the database and then query the
+secret and save it in the new <code>GH_TOKEN</code> environment variable. Note that this
+command unlocks the database only during its execution.</p>
+<p>When I need to retrieve multiple secrets at the same time, having to type my
+password for each environment variable becomes tedious. I’m too lazy for that.</p>
+<p>We can use a Bash script to query the password only once and retrieve all
+secrets we need:</p>
+<pre class="giallo" style="color: #E6EDF3; background-color: #0D1117;"><code data-lang="shellscript"><span class="giallo-l"><span>DB</span><span style="color: #FF7B72;">=</span><span style="color: #A5D6FF;">&quot;${</span><span>HOME</span><span style="color: #A5D6FF;">}/secrets/personal.kdbx&quot;</span></span>
+<span class="giallo-l"><span>IFS</span><span style="color: #FF7B72;">=</span><span style="color: #79C0FF;"> read -rsp</span><span style="color: #A5D6FF;"> &quot;KeePassXC password: &quot; PASSWORD</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #D2A8FF;">secret</span><span>() {</span></span>
+<span class="giallo-l"><span style="color: #79C0FF;">    echo</span><span style="color: #A5D6FF;"> &quot;${</span><span>PASSWORD</span><span style="color: #A5D6FF;">}&quot;</span><span style="color: #FF7B72;"> |</span><span style="color: #FFA657;"> keepassxc-cli</span><span style="color: #A5D6FF;"> show</span><span style="color: #79C0FF;"> -qsa</span><span style="color: #A5D6FF;"> Password &quot;${</span><span>DB</span><span style="color: #A5D6FF;">}&quot; &quot;</span><span style="color: #79C0FF;">$1</span><span style="color: #A5D6FF;">&quot;</span></span>
+<span class="giallo-l"><span>}</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #FF7B72;">export</span><span> GH_TOKEN</span><span style="color: #FF7B72;">=</span><span>$(</span><span style="color: #FFA657;">secret</span><span style="color: #A5D6FF;"> &#39;Tokens/GitHub&#39;</span><span>)</span></span>
+<span class="giallo-l"><span style="color: #FF7B72;">export</span><span> COGNITO_CLIENT_ID</span><span style="color: #FF7B72;">=</span><span>$(</span><span style="color: #FFA657;">secret</span><span style="color: #A5D6FF;"> &#39;AWS/Cognito client ID&#39;</span><span>)</span></span>
+<span class="giallo-l"><span style="color: #FF7B72;">export</span><span> COGNITO_CLIENT_SECRET</span><span style="color: #FF7B72;">=</span><span>$(</span><span style="color: #FFA657;">secret</span><span style="color: #A5D6FF;"> &#39;AWS/Cognito client secret&#39;</span><span>)</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #79C0FF;">unset -v</span><span style="color: #A5D6FF;"> PASSWORD DB</span></span>
+<span class="giallo-l"><span style="color: #79C0FF;">unset -f</span><span style="color: #A5D6FF;"> secret</span></span></code></pre>
+<p>It is very important to <code>unset</code> the variable holding your password, to not
+leave it in the current shell.</p>
+<p>If the code above is saved as <code>.env.secrets</code>, loading these variables into your
+environment is a matter of:</p>
+<pre class="giallo" style="color: #E6EDF3; background-color: #0D1117;"><code data-lang="shellscript"><span class="giallo-l"><span style="color: #FFA657;">$</span><span style="color: #A5D6FF;"> source .env.secrets</span></span></code></pre>
+<p>Note that this is a Bash script, not a conventional dotenv file. Also, there’s
+no error handling in there, if you mistype your password or query a
+non-existent secret, you won’t know. I leave as an exercise to the reader to
+handle errors here.</p>
+<p>It will ask your password once (the second line of the script above <code>read</code>s the
+password into the variable <code>PASSWORD</code>) and use it for every <code>keepassxc-cli</code>
+invocation.</p>
+<p>In case you need to query KeePassXC for a username, use this function:</p>
+<pre class="giallo" style="color: #E6EDF3; background-color: #0D1117;"><code data-lang="shellscript"><span class="giallo-l"><span style="color: #D2A8FF;">username</span><span>() {</span></span>
+<span class="giallo-l"><span style="color: #79C0FF;">    echo</span><span style="color: #A5D6FF;"> &quot;${</span><span>PASSWORD</span><span style="color: #A5D6FF;">}&quot;</span><span style="color: #FF7B72;"> |</span><span style="color: #FFA657;"> keepassxc-cli</span><span style="color: #A5D6FF;"> show</span><span style="color: #79C0FF;"> -qsa</span><span style="color: #A5D6FF;"> Username &quot;${</span><span>DB</span><span style="color: #A5D6FF;">}&quot; &quot;</span><span style="color: #79C0FF;">$1</span><span style="color: #A5D6FF;">&quot;</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>No more secrets in plaintext files!</p>
+
+        </div>
+
+        
+        <div class="pagination">
+            <div class="pagination__title">
+                <span class="pagination__title-h">Thanks for reading! Read more?</span>
+                <hr />
+            </div>
+            <div class="pagination__buttons">
+                    <span class="button previous">
+                        <a href="https://heitorpb.github.io/bla/bash-var-func-name/">
+                            <span class="button__icon">←</span>&nbsp;
+                            <span class="button__text">TIL: Bash can have functions and variables with the same name</span>
+                        </a>
+                    </span>
+                
+                </div>
+        </div>
+    
+    </div>
+
+    </div>
+
+    
+    <footer class="footer">
+        <div class="footer__inner">
+                <div class="copyright copyright--user">© 2018-2026 Heitor de Bittencourt</div>
+            </div>
+    </footer>
+    
+
+</div>
+</body>
+
+</html>

@@ -5,8 +5,34 @@
     <link rel="self" type="application/atom+xml" href="https://heitorpb.github.io/atom.xml"/>
     <link rel="alternate" type="text/html" href="https://heitorpb.github.io"/>
     <generator uri="https://www.getzola.org/">Zola</generator>
-    <updated>2026-11-03T00:00:00+00:00</updated>
+    <updated>2026-12-02T00:00:00+00:00</updated>
     <id>https://heitorpb.github.io/atom.xml</id>
+    <entry xml:lang="en">
+        <title>TIL: setting env vars from KeePassXC</title>
+        <published>2026-12-02T00:00:00+00:00</published>
+        <updated>2026-12-02T00:00:00+00:00</updated>
+        
+        <author>
+          <name>
+            
+              Heitor de Bittencourt
+            
+          </name>
+        </author>
+        
+        <link rel="alternate" type="text/html" href="https://heitorpb.github.io/bla/keepassxc-env-vars/"/>
+        <id>https://heitorpb.github.io/bla/keepassxc-env-vars/</id>
+        
+        <summary type="html">Load environment variables directly from KeePassXC using its CLI in a Bash script, instead of storing secrets in a `.env` file.</summary>
+        
+        <category term="terminal"/>
+        
+        <category term="Bash"/>
+        
+        <category term="KeePassXC"/>
+        
+        <category term="TIL"/>
+        </entry>
     <entry xml:lang="en">
         <title>TIL: Bash can have functions and variables with the same name</title>
         <published>2026-11-03T00:00:00+00:00</published>
